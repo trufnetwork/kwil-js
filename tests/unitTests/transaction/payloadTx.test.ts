@@ -54,6 +54,13 @@ function goldenTx(
   });
 }
 
+describe('default serialization', () => {
+  it("builds a transaction that names no serialization as 'concat_line'", () => {
+    expect(Txn.create(() => {}).serialization).toBe(SerializationType.SIGNED_MSG_CONCAT_LINE);
+    expect(new BaseTransaction().serialization).toBe(SerializationType.SIGNED_MSG_CONCAT_LINE);
+  });
+});
+
 describe('txSignatureMessage', () => {
   it('signs the golden vector as one line for concat_line', () => {
     const msg = txSignatureMessage(
@@ -180,12 +187,8 @@ describe('serialization client option', () => {
     return broadcasts[0].params.tx.serialization;
   }
 
-  it.each(sends)("%s signs one line and sends 'concat_line' when chosen", async (_name, send) => {
-    const kwil = new NodeKwil({
-      kwilProvider: 'http://node.example',
-      chainId: GOLDEN_CHAIN_ID,
-      serialization: 'concat_line',
-    });
+  it.each(sends)("%s signs one line and sends 'concat_line' by default", async (_name, send) => {
+    const kwil = new NodeKwil({ kwilProvider: 'http://node.example', chainId: GOLDEN_CHAIN_ID });
     await send(kwil);
 
     expect(broadcastSerialization()).toBe('concat_line');
@@ -198,8 +201,12 @@ describe('serialization client option', () => {
     );
   });
 
-  it.each(sends)("%s signs several lines and sends 'concat' by default", async (_name, send) => {
-    const kwil = new NodeKwil({ kwilProvider: 'http://node.example', chainId: GOLDEN_CHAIN_ID });
+  it.each(sends)("%s signs several lines and sends 'concat' when chosen", async (_name, send) => {
+    const kwil = new NodeKwil({
+      kwilProvider: 'http://node.example',
+      chainId: GOLDEN_CHAIN_ID,
+      serialization: 'concat',
+    });
     await send(kwil);
 
     expect(broadcastSerialization()).toBe('concat');
@@ -208,12 +215,8 @@ describe('serialization client option', () => {
     expect(signed[0].endsWith(`\n\nKwil Chain ID: ${GOLDEN_CHAIN_ID}\n`)).toBe(true);
   });
 
-  it('refuses before signing when a concat_line description has a line break', async () => {
-    const kwil = new NodeKwil({
-      kwilProvider: 'http://node.example',
-      chainId: GOLDEN_CHAIN_ID,
-      serialization: 'concat_line',
-    });
+  it('refuses before signing when a description has a line break, by default', async () => {
+    const kwil = new NodeKwil({ kwilProvider: 'http://node.example', chainId: GOLDEN_CHAIN_ID });
 
     await expect(
       kwil.funder.transfer(

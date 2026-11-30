@@ -41,7 +41,8 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: trufnetwork/kwil-db
-          ref: 500f214cd4b52f9fa72793782ea702396f58cc6a
+          # kwil-db #1794: the first commit whose node verifies 'concat_line', the default here
+          ref: dc29a7141421d58509ac9164b97daed5dc18e585
           path: kwil-db-public
         
       - name: Set up KwilDB Docker in Public mode

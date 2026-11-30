@@ -37,6 +37,16 @@ export interface ClientConfig extends ApiConfig {
 export interface KwilConfig extends ClientConfig {
   chainId: string;
   autoAuthenticate?: boolean;
+  /**
+   * The text a transaction is signed as. 'concat' (the default) puts the
+   * transaction fields on several lines. 'concat_line' puts the same fields on
+   * one line of printable ASCII, which Brave Wallet shows without its
+   * "Unexpected characters detected" warning; with it, a description or chain ID
+   * that has any character outside printable ASCII (0x20 to 0x7e), such as a line
+   * break or a tab, is refused before signing. Nodes older than the release that
+   * accepts 'concat_line' refuse transactions signed with it.
+   */
+  serialization?: 'concat' | 'concat_line';
 }
 
 /**
@@ -44,6 +54,7 @@ export interface KwilConfig extends ClientConfig {
  * @property {string} kwilProvider - kwil provider url
  * @property {string} chainId - chain id
  * @property {boolean} [autoAuthenticate] - auto authenticate on call requests to Kwil Gateway. Default is true.
+ * @property {string} [serialization] - the text a transaction is signed as: 'concat' (several lines) or 'concat_line' (one line). Default is 'concat'.
  * @property {boolean} [unconfirmedNonce] - use unconfirmed nonce
  * @property {number} [timeout] - timeout for requests in milliseconds
  * @property {boolean} [logging] - enable logging

@@ -31,6 +31,68 @@ export interface PayloadTxOptions {
   chainId: string;
   description: string;
   nonce?: number;
+  serialization?: SerializationType;
+}
+
+/**
+ * The serialization a transaction is signed with when the client config names none.
+ */
+export const DEFAULT_TX_SERIALIZATION = SerializationType.SIGNED_MSG_CONCAT;
+
+/**
+ * Builds the text a transaction is signed as, for the transaction's serialization. It must match
+ * kwil-db's TransactionBody.SerializeMsg byte for byte, or the node refuses the signature.
+ *
+ * @param {BaseTransaction} tx - The transaction, with its payload as bytes.
+ * @param {string} description - The description shown at the start of the message.
+ * @returns {string} - The message to sign.
+ * @throws {Error} - If the serialization is not 'concat' or 'concat_line', or if a 'concat_line'
+ * message has a byte outside printable ASCII (0x20 to 0x7e).
+ */
+export function txSignatureMessage(
+  tx: BaseTransaction<BytesEncodingStatus.UINT8_ENCODED>,
+  description: string
+): string {
+  // the digest is the first 20 bytes of the sha256 hash of the encoded payload
+  const digest = sha256BytesToBytes(tx.body.payload as Uint8Array).subarray(0, 20);
+  const digestHex = bytesToHex(digest);
+
+  switch (tx.serialization) {
+    case SerializationType.SIGNED_MSG_CONCAT:
+      /**
+       * the signature message cannot have any preceding or succeeding white space. Must be exact length as server expects it
+       */
+      return `${description}
+
+PayloadType: ${tx.body.type}
+PayloadDigest: ${digestHex}
+Fee: ${tx.body.fee}
+Nonce: ${tx.body.nonce}
+
+Kwil Chain ID: ${tx.body.chain_id}
+`;
+
+    case SerializationType.SIGNED_MSG_CONCAT_LINE: {
+      const msg =
+        `${description} | PayloadType: ${tx.body.type} | PayloadDigest: ${digestHex}` +
+        ` | Fee: ${tx.body.fee} | Nonce: ${tx.body.nonce} | Kwil Chain ID: ${tx.body.chain_id}`;
+
+      // the node refuses a concat_line message with any byte outside printable ASCII
+      const bytes = stringToBytes(msg);
+      const at = bytes.findIndex((b) => b < 0x20 || b > 0x7e);
+      if (at !== -1) {
+        const byteHex = bytes[at].toString(16).padStart(2, '0');
+        throw new Error(
+          `cannot sign as concat_line: byte 0x${byteHex} at offset ${at} is not printable ASCII (0x20 to 0x7e). ` +
+            'Use printable ASCII only in the description and chain ID.'
+        );
+      }
+      return msg;
+    }
+
+    default:
+      throw new Error(`cannot sign a transaction with serialization '${tx.serialization}'.`);
+  }
 }
 
 /**
@@ -46,6 +108,7 @@ export class PayloadTx<T extends EnvironmentType> {
   public chainId: string;
   public description: string;
   public nonce?: number;
+  public serialization: SerializationType;
 
   /**
    * Initializes a new `Payload` instance.
@@ -80,6 +143,7 @@ export class PayloadTx<T extends EnvironmentType> {
     this.chainId = options.chainId;
     this.description = options.description;
     this.nonce = options.nonce;
+    this.serialization = options.serialization ?? DEFAULT_TX_SERIALIZATION;
   }
 
   /**
@@ -117,6 +181,7 @@ export class PayloadTx<T extends EnvironmentType> {
       tx.body.payload = this.encodePayload(this.payloadType, this.payload);
       tx.body.type = payloadType;
       tx.sender = bytesToHex(identifier);
+      tx.serialization = this.serialization;
     });
 
     // estimate the cost of the transaction with the estimateCost symbol from the client
@@ -171,7 +236,7 @@ export class PayloadTx<T extends EnvironmentType> {
   /**
    * Signs the payload of a transaction / request to the broadcast GRPC endpoint.
    *
-   * @param {BaseTransaction} tx - The transaction to sign. See {@link BaseTransaction} for more information.
+   * @param {BaseTransaction} tx - The transaction to sign, signed as the text its serialization names. See {@link BaseTransaction} for more information.
    * @param {SignerSupplier} signer - The signer to be used to sign the transaction.
    * @param {Uint8Array} identifier - The identifier (e.g. wallet address, public key, etc) for the signature, represented as bytes.
    * @param {AnySignatureType} signatureType - The signature type being used. See {@link SignatureType} for more information.
@@ -186,22 +251,9 @@ export class PayloadTx<T extends EnvironmentType> {
     signatureType: AnySignatureType,
     description: string
   ): Promise<Transaction> {
-    // create the digest, which is the first bytes of the sha256 hash of the rlp-encoded payload
-    const digest = sha256BytesToBytes(tx.body.payload as Uint8Array).subarray(0, 20);
-
-    /**
-     * create the signature message
-     * the signature message cannot have any preceding or succeeding white space. Must be exact length as server expects it
-     */
-    const signatureMessage = `${description}
-
-PayloadType: ${tx.body.type}
-PayloadDigest: ${bytesToHex(digest)}
-Fee: ${tx.body.fee}
-Nonce: ${tx.body.nonce}
-
-Kwil Chain ID: ${tx.body.chain_id}
-`;
+    // create the signature message for the transaction's serialization
+    const serialization = tx.serialization;
+    const signatureMessage = txSignatureMessage(tx, description);
 
     // sign the above message
     const signedMessage = await executeSign(stringToBytes(signatureMessage), signer, signatureType);
@@ -228,7 +280,7 @@ Kwil Chain ID: ${tx.body.chain_id}
       };
       // bytes must be base64 encoded for transport over GRPC
       newTx.sender = bytesToHex(identifier);
-      newTx.serialization = SerializationType.SIGNED_MSG_CONCAT;
+      newTx.serialization = serialization;
     });
   }
 

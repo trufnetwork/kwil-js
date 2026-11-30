@@ -4,6 +4,7 @@ import {
   BroadcastSyncType,
   EnvironmentType,
   PayloadType,
+  SerializationType,
 } from '../core/enums';
 import { KwilSigner } from '../core/kwilSigner';
 import { TransferPayload } from '../core/payload';
@@ -24,11 +25,18 @@ export class Funder<T extends EnvironmentType> {
   private kwil: Kwil<T>;
   private funderClient: FunderClient;
   private chainId: string;
+  private serialization?: SerializationType;
 
-  constructor(kwil: Kwil<T>, funderClient: FunderClient, chainId: string) {
+  constructor(
+    kwil: Kwil<T>,
+    funderClient: FunderClient,
+    chainId: string,
+    serialization?: SerializationType
+  ) {
     this.kwil = kwil;
     this.funderClient = funderClient;
     this.chainId = chainId;
+    this.serialization = serialization;
   }
 
   public async transfer(
@@ -60,6 +68,7 @@ export class Funder<T extends EnvironmentType> {
       identifier: signer.identifier,
       signer: signer.signer,
       signatureType: signer.signatureType,
+      serialization: this.serialization,
     }).buildTx();
 
     return await this.funderClient.broadcastClient(

@@ -2,7 +2,7 @@ import { objects } from '../utils/objects';
 import { isValueType, ValueType } from '../utils/types';
 import { DataInfo } from './database';
 import { AccessModifier } from './enums';
-import { BytesEncodingStatus } from './enums';
+import { BytesEncodingStatus, SerializationType } from './enums';
 import { EncodedValue } from './payload';
 import { AnySignatureType, AuthBody, SignerSupplier } from './signature';
 
@@ -279,6 +279,7 @@ export interface ActionOptions {
   nonce?: number;
   challenge?: string;
   signature?: BytesEncodingStatus.BASE64_ENCODED;
+  serialization?: SerializationType;
 }
 
 export interface NamespaceAction {

@@ -303,6 +303,27 @@ const identifier = keys.publicKey;
 const kwilSigner = new KwilSigner(customSigner, identifier, 'ed25519');
 ```
 
+### Transaction Message Format
+
+The wallet signs each transaction as a text message. By default (`'concat'`) the message spans several lines, and Brave Wallet flags line breaks with an "Unexpected characters detected" warning. Set `serialization: 'concat_line'` to sign the same fields on one line:
+
+```javascript
+const kwil = new WebKwil({
+    kwilProvider: "kwil_provider_endpoint",
+    chainId: "your_kwil_chain_id",
+    serialization: 'concat_line',
+});
+```
+
+The wallet then shows a message like:
+
+```
+<description> | PayloadType: execute | PayloadDigest: <first 20 bytes of the payload's sha256, hex> | Fee: 0 | Nonce: 12 | Kwil Chain ID: <chain id>
+```
+
+- With `'concat_line'`, a description or chain ID that has a line break or a character outside printable ASCII is refused before the wallet is asked to sign.
+- Nodes older than the kwil-db release that accepts `'concat_line'` refuse transactions signed with it. Keep the default until every node you send to runs that release.
+
 ### Private Mode
 
 Private RPC is a server-side configuration in kwild that enforces user authentication for each call request. Learn more about private mode [here](https://docs.kwil.com/docs/node/private-rpc).

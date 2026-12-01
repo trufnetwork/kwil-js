@@ -5,6 +5,7 @@ import {
   AccessModifier,
   EnvironmentType,
   PayloadType,
+  SerializationType,
 } from '../core/enums';
 import { Message } from '../core/message';
 import { EncodedValue, UnencodedActionPayload } from '../core/payload';
@@ -36,6 +37,7 @@ export class Action<T extends EnvironmentType> {
   public nonce?: number;
   public challenge?: string;
   public signature?: Base64String;
+  public serialization?: SerializationType;
 
   /**
    * Initializes a new `Action` instance.
@@ -82,6 +84,7 @@ export class Action<T extends EnvironmentType> {
     this.challenge = options.challenge;
     this.signature = options.signature;
     this.types = options.types;
+    this.serialization = options.serialization;
   }
 
   /**
@@ -127,6 +130,7 @@ export class Action<T extends EnvironmentType> {
       chainId: this.chainId,
       identifier: identifier,
       nonce: this.nonce,
+      serialization: this.serialization,
     })
       .buildTx()
       .finally(() => (this.actionInputs = cachedActionInputs));

@@ -49,7 +49,10 @@ export enum PayloadType {
 
 export enum SerializationType {
   INVALID_SERIALIZATION_TYPE = 'invalid',
+  // the transaction fields over several lines of text
   SIGNED_MSG_CONCAT = 'concat',
+  // the same fields on one line of printable ASCII
+  SIGNED_MSG_CONCAT_LINE = 'concat_line',
   SIGNED_MSG_EIP712 = 'eip712',
 }
 

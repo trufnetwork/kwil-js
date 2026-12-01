@@ -11,6 +11,7 @@ import {
   BroadcastSyncType,
   EnvironmentType,
   PayloadType,
+  SerializationType,
 } from '../core/enums';
 import { ActionBody, CallBody, isNamedParam, MAAExecBody, NamedParams, PositionalParams, transformActionInput } from '../core/action';
 import { KwilSigner } from '../core/kwilSigner';
@@ -41,6 +42,8 @@ import { LRUCache } from 'lru-cache';
 export abstract class Kwil<T extends EnvironmentType> extends Client {
   protected readonly chainId: string;
   private readonly autoAuthenticate: boolean;
+  // the text transactions are signed as; undefined signs with the default
+  private readonly serialization?: SerializationType;
 
   public funder: Funder<T>;
   public auth: Auth<T>;
@@ -60,6 +63,8 @@ export abstract class Kwil<T extends EnvironmentType> extends Client {
 
     this.autoAuthenticate = opts.autoAuthenticate ?? true;
 
+    this.serialization = opts.serialization as SerializationType | undefined;
+
     // create cache
     this.actionsCache = new LRUCache<string, Object[]>({
       max: 500,
@@ -72,7 +77,8 @@ export abstract class Kwil<T extends EnvironmentType> extends Client {
       {
         broadcastClient: this.broadcastClient.bind(this),
       },
-      this.chainId
+      this.chainId,
+      this.serialization
     );
 
     // create authenticate
@@ -198,6 +204,7 @@ export abstract class Kwil<T extends EnvironmentType> extends Client {
       nonce: actionBody.nonce,
       actionInputs: inputs,
       types: actionBody.types,
+      serialization: this.serialization,
     });
 
     const transaction = await tx.buildTx(this.authMode === AuthenticationMode.PRIVATE);
@@ -314,6 +321,7 @@ export abstract class Kwil<T extends EnvironmentType> extends Client {
       identifier: signer.identifier,
       signer: signer.signer,
       signatureType: signer.signatureType,
+      serialization: this.serialization,
     }).buildTx();
 
     return await this.broadcastClient(
@@ -374,6 +382,7 @@ export abstract class Kwil<T extends EnvironmentType> extends Client {
       signer: signer.signer,
       signatureType: signer.signatureType,
       nonce: maaExecBody.nonce,
+      serialization: this.serialization,
     }).buildTx();
 
     return await this.broadcastClient(

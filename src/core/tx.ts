@@ -3,6 +3,11 @@ import { Signature, SignatureType } from "./signature";
 import { strings } from "../utils/strings";
 import { PayloadType, SerializationType, BytesEncodingStatus, PayloadBytesTypes } from "./enums";
 
+/**
+ * The serialization a transaction is signed with when the client config names none.
+ */
+export const DEFAULT_TX_SERIALIZATION = SerializationType.SIGNED_MSG_CONCAT_LINE;
+
 /** 
  * `TxReceipt` is the interface for a payload structure for a a response from the Kwil `broadcast` GRPC endpoint.
 */
@@ -63,7 +68,7 @@ export class BaseTransaction<T extends PayloadBytesTypes> implements TxnData<T> 
                 chain_id: ''
             },
             sender: null,
-            serialization: SerializationType.SIGNED_MSG_CONCAT
+            serialization: DEFAULT_TX_SERIALIZATION
         };
     }
 
@@ -117,7 +122,7 @@ export namespace Txn {
                 chain_id: '' 
             },
             sender: null,
-            serialization: SerializationType.SIGNED_MSG_CONCAT
+            serialization: DEFAULT_TX_SERIALIZATION
         };
 
         // Passes the 'tx' object to the 'configure' function allowing external modification of its properties before instantiation of BaseTransaction.

@@ -9,7 +9,7 @@ import {
 } from '../core/enums';
 import { AllPayloads } from '../core/payload';
 import { AnySignatureType, executeSign, SignatureType } from '../core/signature';
-import { BaseTransaction, Transaction, Txn } from '../core/tx';
+import { BaseTransaction, DEFAULT_TX_SERIALIZATION, Transaction, Txn } from '../core/tx';
 import { base64ToBytes, bytesToBase64 } from '../utils/base64';
 import { sha256BytesToBytes } from '../utils/crypto';
 import { objects } from '../utils/objects';
@@ -33,11 +33,6 @@ export interface PayloadTxOptions {
   nonce?: number;
   serialization?: SerializationType;
 }
-
-/**
- * The serialization a transaction is signed with when the client config names none.
- */
-export const DEFAULT_TX_SERIALIZATION = SerializationType.SIGNED_MSG_CONCAT;
 
 /**
  * Builds the text a transaction is signed as, for the transaction's serialization. It must match
@@ -84,7 +79,7 @@ Kwil Chain ID: ${tx.body.chain_id}
         const byteHex = bytes[at].toString(16).padStart(2, '0');
         throw new Error(
           `cannot sign as concat_line: byte 0x${byteHex} at offset ${at} is not printable ASCII (0x20 to 0x7e). ` +
-            'Use printable ASCII only in the description and chain ID.'
+            "Use printable ASCII only in the description and chain ID, or set serialization: 'concat'."
         );
       }
       return msg;
